@@ -1,0 +1,101 @@
+{
+  "name": "Tugas 1 Implementasi AI untuk Pemasaran_8 Oktober 2026",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Formulir Pendaftaran Peserta",
+        "formDescription": "Silakan isi data diri Anda dengan lengkap dan benar",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nama",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Kelas",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Kelas A"
+                  },
+                  {
+                    "option": "Kelas B"
+                  },
+                  {
+                    "option": "Kelas C"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "64cdd2ef-094c-43ce-b7d4-a9104ece943d",
+      "name": "On form submission",
+      "webhookId": "316ff403-2369-4434-873e-c49d3b374855"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "=Konfirmasi Pendaftaran - {{ $json.Nama }} ({{ $json.Kelas }})",
+        "message": "=<h2>Halo {{ $json.Nama }}!</h2>\n<p>Terima kasih telah mendaftar. Pendaftaran Anda sudah kami\nterima dengan data berikut:</p>\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\">\n  <tr><td><b>Nama</b></td><td>{{ $json.Nama }}</td></tr>\n  <tr><td><b>Email</b></td><td>{{ $json.Email }}</td></tr>\n  <tr><td><b>Kelas</b></td><td>{{ $json.Kelas }}</td></tr>\n</table>\n<p>Salam hangat,<br>Panitia Pendaftaran</p>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7be41afa-3887-440b-ab3c-f503ef5f1269",
+      "name": "Send a message",
+      "webhookId": "0a0055cc-8fb4-4a9b-b857-43e23586053b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Ky4sxphhN3BmgAj3",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7112d229-4aca-4ff4-8cab-faaea723f016",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "jc14vDIfEmefBa2o",
+  "tags": []
+}
