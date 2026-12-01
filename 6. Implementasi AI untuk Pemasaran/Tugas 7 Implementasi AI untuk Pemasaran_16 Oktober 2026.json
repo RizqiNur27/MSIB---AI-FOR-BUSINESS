@@ -1,0 +1,960 @@
+{
+  "name": "Tugas 7 Implementasi AI untuk Pemasaran_16 Oktober 2026",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        400
+      ],
+      "id": "e8b156a4-fdcd-4078-b28d-bf080811d8ed",
+      "name": "Telegram Trigger",
+      "webhookId": "92abc661-2406-46b2-987b-abaed648a681",
+      "credentials": {
+        "telegramApi": {
+          "id": "iON2T7MRKaNCcLdE",
+          "name": "Implementasi AI Untuk Pemasaran"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c9572f8f-069d-4a2f-8323-4e1930109848",
+                    "leftValue": "={{ $json.message.text }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    },
+                    "rightValue": "/start"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ide"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "538889b6-33e1-4d2e-bd16-5ff84b10db46",
+                    "leftValue": "={{ $json.message.text }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  },
+                  {
+                    "id": "a39d9383-d780-44d4-8094-a1f1f9045d49",
+                    "leftValue": "={{ $json.message.text }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notStartsWith"
+                    },
+                    "rightValue": "/start"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Gambar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "93931f64-c590-4498-b2ba-c884f3f38a79",
+                    "leftValue": "={{ $json.message.caption }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "video"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Video"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        256,
+        400
+      ],
+      "id": "653815eb-87fd-4fbf-8369-89c4ea1efd85",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8faad17c-144c-460e-8c92-1e3af12838a1",
+              "name": "input",
+              "type": "string",
+              "value": "={{ $json.message.text.replace('/start', '').trim() || 'tanggal ' + $now.format('dd MMMM yyyy') + ', tema bebas' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        0
+      ],
+      "id": "0030ea7d-36c6-45e9-a9dd-2e178fc0a1f5",
+      "name": "Siapkan Input"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.input }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Kamu adalah content planner media sosial untuk UMKM.\nSusun rencana konten harian berdasarkan tanggal dan tema dari pengguna.\nBuat 5 slot waktu dari pagi sampai malam. Setiap slot berisi judul ide konten yang spesifik dan fokus tujuannya. Gunakan bahasa Indonesia."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        832,
+        0
+      ],
+      "id": "7973d354-176c-431b-86d5-d028fe1579be",
+      "name": "Susun Rencana Konten"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"tanggal\": {\n      \"type\": \"string\"\n    },\n    \"tema\": {\n      \"type\": \"string\"\n    },\n    \"rencana\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"time_slot\": {\n            \"type\": \"string\"\n          },\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"focus\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"time_slot\",\n          \"title\",\n          \"focus\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"tanggal\",\n    \"tema\",\n    \"rencana\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        224
+      ],
+      "id": "bfbd8603-cca3-409b-9927-3d4388877442",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json.output;\nlet teks = `Rencana konten ${data.tanggal}\\nTema: ${data.tema}\\n\\n`;\ndata.rencana.forEach((r, i) => {\n  teks += `${i + 1}. ${r.time_slot} - ${r.title}\\nFokus: ${r.focus}\\n\\n`;\n});\nteks += 'Kirim salah satu judul sebagai teks biasa untuk dibuat gambarnya.';\nreturn [{ json: { teks } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "675203e1-ff36-4e27-9c42-2f69806aba00",
+      "name": "Format Pesan"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.teks }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1408,
+        0
+      ],
+      "id": "b6fe340a-3b62-42a2-92f8-77d12e8b9c6f",
+      "name": "Kirim Rencana",
+      "webhookId": "b75a3f34-b715-43db-aba8-76cfd287f6fc",
+      "credentials": {
+        "telegramApi": {
+          "id": "iON2T7MRKaNCcLdE",
+          "name": "Implementasi AI Untuk Pemasaran"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Gambar sedang dibuat, mohon tunggu...",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        400
+      ],
+      "id": "4bfef517-b24d-4f17-9921-cd1bb3bba79b",
+      "name": "Kirim Status Gambar",
+      "webhookId": "4f39ae98-3514-4a22-8e1f-aba23a820503",
+      "credentials": {
+        "telegramApi": {
+          "id": "iON2T7MRKaNCcLdE",
+          "name": "Implementasi AI Untuk Pemasaran"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/jobs/createTask",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"grok-imagine/text-to-image\",\n  \"input\": {\n    \"prompt\": \"{{ $('Telegram Trigger').item.json.message.text }}\",\n    \"aspect_ratio\": \"1:1\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        400
+      ],
+      "id": "3db0ebde-6493-4cae-81f9-281ba91cd3ef",
+      "name": "Create Task Gambar",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kvs1HoBXWIgBBraA",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        400
+      ],
+      "id": "3a7b8e63-c933-4adf-9866-dbeb1e84eeb9",
+      "name": "Wait Gambar",
+      "webhookId": "da877dc9-af90-4239-bc1c-83b08372e1da"
+    },
+    {
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/jobs/recordInfo",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $('Create Task Gambar').item.json.data.taskId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1264,
+        400
+      ],
+      "id": "e88ca0ba-02f5-4797-8990-8533ffc7e61b",
+      "name": "Cek Status Gambar",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kvs1HoBXWIgBBraA",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f973db15-9b0b-4fa8-be7e-0965a10fbd2e",
+              "leftValue": "={{ $json.data.state }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "success"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1488,
+        400
+      ],
+      "id": "80473a6b-16e1-4b1c-9ccc-dabd45c12990",
+      "name": "IF Gambar"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = JSON.parse($json.data.resultJson);\nreturn [{\n  imageUrl: result.resultUrls?.[0] || null\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        400
+      ],
+      "id": "fbd20764-c4e7-4bd5-a79b-219c28ba6ba3",
+      "name": "Parse Image Url"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.imageUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        400
+      ],
+      "id": "ace43635-02fe-4286-9121-fc3bc34625b1",
+      "name": "Unduh Gambar"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2144,
+        400
+      ],
+      "id": "be104c71-8ead-4a56-ae42-582102c32bc5",
+      "name": "Kirim Gambar",
+      "webhookId": "e3a96dee-7513-4e6c-9974-6259fa5a282a",
+      "credentials": {
+        "telegramApi": {
+          "id": "iON2T7MRKaNCcLdE",
+          "name": "Implementasi AI Untuk Pemasaran"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.photo[$json.message.photo.length - 1].file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        800
+      ],
+      "id": "a2e5bbe9-3b78-4765-84b6-85f622c49c61",
+      "name": "Get File Foto",
+      "webhookId": "61beca83-e306-49ca-b8c0-bf71a107dc42",
+      "credentials": {
+        "telegramApi": {
+          "id": "iON2T7MRKaNCcLdE",
+          "name": "Implementasi AI Untuk Pemasaran"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst base64 = raw.toString('base64');\nconst buffer = Buffer.from(base64, 'base64');\n\nconst file = await this.helpers.prepareBinaryData(\n  buffer, 'foto-telegram.jpg', 'image/jpeg'\n);\n\nreturn [{\n  json: { ukuranByte: buffer.length },\n  binary: { data: file }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        800
+      ],
+      "id": "49fe81ca-4760-4aa1-aac3-8a81baf954b6",
+      "name": "Base64 ke Buffer"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://kieai.redpandaai.co/api/file-stream-upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "uploadPath",
+              "value": "telegram"
+            },
+            {
+              "name": "fileName",
+              "value": "=foto-{{ $now.toMillis() }}.jpg"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1008,
+        800
+      ],
+      "id": "d93a1603-9f44-4d55-955a-9fe9d850678b",
+      "name": "Upload Foto KIE",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kvs1HoBXWIgBBraA",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/jobs/createTask",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"grok-imagine-video-1-5-preview\",\n  \"input\": {\n    \"prompt\": \"Animasikan gambar ini dengan gerakan kamera sinematik yang halus\",\n    \"image_urls\": [\"{{ $('Upload Foto KIE').item.json.data.downloadUrl }}\"],\n    \"aspect_ratio\": \"auto\",\n    \"resolution\": \"480p\",\n    \"duration\": 5\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1232,
+        800
+      ],
+      "id": "df15f986-d3cc-4cb7-bcdf-79966d91a0a7",
+      "name": "Create Task Video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kvs1HoBXWIgBBraA",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        800
+      ],
+      "id": "76ddd002-43ea-4c3b-9b4f-72e23a417715",
+      "name": "Wait Video",
+      "webhookId": "021c93dc-9a13-40fe-879e-ac1188f184e2"
+    },
+    {
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/jobs/recordInfo",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $('Create Task Video').item.json.data.taskId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1664,
+        800
+      ],
+      "id": "9a70264c-7582-45cb-9970-612bdcce9a23",
+      "name": "Cek Status Video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kvs1HoBXWIgBBraA",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fce4ef67-e0e3-4847-b9eb-8b194683c7f8",
+              "leftValue": "={{ $json.data.state }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "success"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1888,
+        800
+      ],
+      "id": "4a57d561-afbf-4bca-9c3a-bc911f31c7b1",
+      "name": "IF Video"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = JSON.parse($json.data.resultJson);\nreturn [{\n  videoUrl: result.resultUrls?.[0] || null\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        800
+      ],
+      "id": "9deeed59-bd81-429c-a1ba-56b7e27861a1",
+      "name": "Parse Video Url"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.videoUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2320,
+        800
+      ],
+      "id": "4aaae350-8232-4da3-8db5-45c725981e75",
+      "name": "Unduh Video"
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2544,
+        800
+      ],
+      "id": "df3466fb-71ed-455e-876e-eaef6839e944",
+      "name": "Kirim Video",
+      "webhookId": "4b51394b-994a-4022-9219-ccf0bd3c9ed9",
+      "credentials": {
+        "telegramApi": {
+          "id": "iON2T7MRKaNCcLdE",
+          "name": "Implementasi AI Untuk Pemasaran"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        720,
+        208
+      ],
+      "id": "f709bd74-cc10-4531-a948-7217a09feec9",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "7zzT8DCRzLWGMTdT",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Siapkan Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kirim Status Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get File Foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan Input": {
+      "main": [
+        [
+          {
+            "node": "Susun Rencana Konten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Susun Rencana Konten": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Pesan": {
+      "main": [
+        [
+          {
+            "node": "Kirim Rencana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Susun Rencana Konten",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kirim Status Gambar": {
+      "main": [
+        [
+          {
+            "node": "Create Task Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Task Gambar": {
+      "main": [
+        [
+          {
+            "node": "Wait Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Gambar": {
+      "main": [
+        [
+          {
+            "node": "Cek Status Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Status Gambar": {
+      "main": [
+        [
+          {
+            "node": "IF Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Gambar": {
+      "main": [
+        [
+          {
+            "node": "Parse Image Url",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Image Url": {
+      "main": [
+        [
+          {
+            "node": "Unduh Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unduh Gambar": {
+      "main": [
+        [
+          {
+            "node": "Kirim Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get File Foto": {
+      "main": [
+        [
+          {
+            "node": "Base64 ke Buffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Base64 ke Buffer": {
+      "main": [
+        [
+          {
+            "node": "Upload Foto KIE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Foto KIE": {
+      "main": [
+        [
+          {
+            "node": "Create Task Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Task Video": {
+      "main": [
+        [
+          {
+            "node": "Wait Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Video": {
+      "main": [
+        [
+          {
+            "node": "Cek Status Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Status Video": {
+      "main": [
+        [
+          {
+            "node": "IF Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Video": {
+      "main": [
+        [
+          {
+            "node": "Parse Video Url",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Video Url": {
+      "main": [
+        [
+          {
+            "node": "Unduh Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unduh Video": {
+      "main": [
+        [
+          {
+            "node": "Kirim Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Susun Rencana Konten",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ef19156e-0356-4674-8348-c6a60bc6c8f2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "C5ZYmdUzsp4okOz2",
+  "tags": []
+}
