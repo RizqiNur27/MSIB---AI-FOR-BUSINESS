@@ -1,0 +1,298 @@
+{
+  "name": "Tugas 6 Implementasi AI untuk Pemasaran_15 Oktober 2026",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "021854ec-43cc-4630-ad30-8ce90a798cfc",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o",
+          "mode": "list",
+          "cachedResultName": "001_Best Time to Post Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Data Posting",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "37144a49-23f2-4ea6-bb60-edf241028660",
+      "name": "Baca Data Posting",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x7n1EiIowi8BG9uO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Bobot engagement: Like x1, Comment x2, Share x3\nconst BOBOT = { likes: 1, comments: 2, shares: 3 };\n\n// Jam bisa berupa angka (15), teks (\"15:00\"), atau pecahan hari (0.625)\nfunction parseJam(v) {\n  if (typeof v === 'number') {\n    return v > 0 && v < 1 ? Math.round(v * 24) : Math.floor(v);\n  }\n  return parseInt(String(v).trim().split(':')[0], 10);\n}\n\nreturn $input.all()\n  .filter(item => item.json['Jam Posting'] !== undefined && item.json['Jam Posting'] !== '')\n  .map(item => {\n    const d = item.json;\n    const likes = Number(d['Likes']) || 0;\n    const comments = Number(d['Comments']) || 0;\n    const shares = Number(d['Shares']) || 0;\n\n    return {\n      json: {\n        tanggal: d['Tanggal Posting'],\n        jam: parseJam(d['Jam Posting']),\n        platform: d['Platform'],\n        likes,\n        comments,\n        shares,\n        engagementScore:\n          likes * BOBOT.likes + comments * BOBOT.comments + shares * BOBOT.shares,\n      },\n    };\n  });\n"
+      },
+      "id": "43313c0b-7813-48ef-8a39-d86066b92821",
+      "name": "Hitung Engagement Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\n\n// 1. Kelompokkan data per jam posting\nconst grup = {};\nfor (const d of items) {\n  if (!grup[d.jam]) grup[d.jam] = [];\n  grup[d.jam].push(d);\n}\n\nconst rata = (arr, key) => arr.reduce((t, x) => t + x[key], 0) / arr.length;\nconst bulat = (n, p = 1) => Number(n.toFixed(p));\n\n// 2. Hitung rata-rata engagement per jam\nconst hasil = Object.entries(grup).map(([jam, arr]) => {\n  const hitungPlatform = {};\n  arr.forEach(x => { hitungPlatform[x.platform] = (hitungPlatform[x.platform] || 0) + 1; });\n  const platformTerbanyak = Object.entries(hitungPlatform).sort((a, b) => b[1] - a[1])[0][0];\n\n  const avgEngagement = bulat(rata(arr, 'engagementScore'));\n  return {\n    jamAngka: Number(jam),\n    jam: String(jam).padStart(2, '0') + ':00',\n    avgEngagement,\n    jumlahPost: arr.length,\n    avgLikes: bulat(rata(arr, 'likes')),\n    avgComments: bulat(rata(arr, 'comments')),\n    avgShares: bulat(rata(arr, 'shares')),\n    platformTerbanyak,\n    engagementScore: avgEngagement,\n  };\n});\n\n// 3. Urutkan dari yang tertinggi, lalu ambil 5 jam terbaik\nhasil.sort((a, b) => b.avgEngagement - a.avgEngagement);\nconst top5 = hasil.slice(0, 5);\n\nconst tanggalAnalisis = DateTime.now().setZone('Asia/Jakarta').toFormat('dd/MM/yyyy, HH.mm');\n\nreturn top5.map((h, idx) => ({\n  json: {\n    ranking: idx + 1,\n    jam: h.jam,\n    avgEngagement: h.avgEngagement,\n    jumlahPost: h.jumlahPost,\n    avgLikes: h.avgLikes,\n    avgComments: h.avgComments,\n    avgShares: h.avgShares,\n    platformTerbanyak: h.platformTerbanyak,\n    engagementScore: h.engagementScore,\n    rekomendasi: idx < 3 ? '⭐ SANGAT DIREKOMENDASIKAN' : '✅ DIREKOMENDASIKAN',\n    tanggalAnalisis,\n    totalDataDianalisis: items.length,\n  },\n}));\n"
+      },
+      "id": "282c6edd-797c-4e09-be21-66b03e2da9ee",
+      "name": "Agregasi per Jam",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o",
+          "mode": "list",
+          "cachedResultName": "001_Best Time to Post Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 723653925,
+          "mode": "list",
+          "cachedResultName": "Hasil Analisis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o/edit#gid=723653925"
+        }
+      },
+      "id": "e34533d5-2369-4e99-9266-a852a92150a6",
+      "name": "Hapus Data Lama",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x7n1EiIowi8BG9uO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ambil kembali 5 jam terbaik dari node agregasi\n// (output node Clear hanya berisi status, bukan data analisis)\nreturn $('Agregasi per Jam').all().map(item => ({ json: item.json }));\n"
+      },
+      "id": "c3922f53-249c-488c-af6a-cb35002ff0f9",
+      "name": "Siapkan Data Hasil",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o",
+          "mode": "list",
+          "cachedResultName": "001_Best Time to Post Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 723653925,
+          "mode": "list",
+          "cachedResultName": "Hasil Analisis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l9PiMIctHAY3JHC3jnIubRihlt7t4yJpu9ML2UWkI-o/edit#gid=723653925"
+        },
+        "options": {}
+      },
+      "id": "1d1b6dec-022b-4482-bf59-6bfd3981221f",
+      "name": "Tulis Hasil Analisis",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1328,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x7n1EiIowi8BG9uO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Agregasi per Jam').all().map(i => i.json);\nconst medali = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];\n\nconst daftar = data.map((d, i) =>\n  `${medali[i]} <b>Pukul ${d.jam}</b> | Skor: <b>${d.engagementScore}</b>\\n` +\n  `     ❤️ ${d.avgLikes}  💬 ${d.avgComments}  🔁 ${d.avgShares}  •  ${d.jumlahPost} post (${d.platformTerbanyak})`\n).join('\\n\\n');\n\nconst tiga = data.slice(0, 3).map(d => d.jam).join(', ');\n\nconst pesan =\n`📊 <b>LAPORAN HARIAN: 5 JAM TERBAIK UNTUK POSTING</b>\n\n📅 ${data[0].tanggalAnalisis} WIB\n🗂️ Data dianalisis: <b>${data[0].totalDataDianalisis} postingan</b>\n\n🏆 <b>PERINGKAT ENGAGEMENT SCORE</b>\n\n${daftar}\n\n💡 <b>Rekomendasi:</b> Prioritaskan konten utama pada pukul <b>${tiga}</b> untuk jangkauan dan interaksi maksimal! 🚀\n\n⚖️ <i>Rumus: Like ×1 + Comment ×2 + Share ×3</i>`;\n\nreturn [{ json: { pesan } }];\n"
+      },
+      "id": "0244a12f-bc23-42b7-8946-8fe500cdef6a",
+      "name": "Format Pesan Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "7091419525",
+        "text": "={{ $json.pesan }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "4c2fcbb5-da24-4ae4-a816-a8c29849024d",
+      "name": "Kirim ke Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        0
+      ],
+      "webhookId": "96b1723a-28ed-4759-b7a5-98a62d80c811",
+      "credentials": {
+        "telegramApi": {
+          "id": "iON2T7MRKaNCcLdE",
+          "name": "Implementasi AI Untuk Pemasaran"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Baca Data Posting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baca Data Posting": {
+      "main": [
+        [
+          {
+            "node": "Hitung Engagement Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hitung Engagement Score": {
+      "main": [
+        [
+          {
+            "node": "Agregasi per Jam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agregasi per Jam": {
+      "main": [
+        [
+          {
+            "node": "Hapus Data Lama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hapus Data Lama": {
+      "main": [
+        [
+          {
+            "node": "Siapkan Data Hasil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan Data Hasil": {
+      "main": [
+        [
+          {
+            "node": "Tulis Hasil Analisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tulis Hasil Analisis": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Pesan Telegram": {
+      "main": [
+        [
+          {
+            "node": "Kirim ke Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "11c57179-3cd0-4a54-b311-296e25761332",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "E8tqKq26EtyInIXi",
+  "tags": []
+}
